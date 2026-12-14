@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: whisper
+      POSTGRES_PASSWORD: whisper_dev
+      POSTGRES_DB: whisper
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - whisper_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whisper -d whisper"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  whisper_db:
