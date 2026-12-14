@@ -51,7 +51,7 @@ export async function directory(user: string, search: string) {
     FROM users u
     LEFT JOIN contacts c ON c.owner_id = $1 AND c.contact_id = u.id
     WHERE u.id <> $1 AND CASE WHEN strpos($2, '@') > 0 THEN u.email = lower($2)
-      ELSE strpos(lower(u.name), lower($2)) > 0 END
+      ELSE c.contact_id IS NOT NULL AND strpos(lower(u.name), lower($2)) > 0 END
     ORDER BY contact DESC, u.name, u.id LIMIT 60
   `, [user, search]);
   return result.rows;

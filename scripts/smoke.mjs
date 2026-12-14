@@ -63,6 +63,9 @@ try {
   await browser()("/api/inbox", { status: 401 });
   const [a, b, c] = await Promise.all([login(0), login(1), login(2)]);
   const contactRequest = email => ({ method: "POST", data: { email } });
+  await browser()("/api/people", { status: 401 });
+  assert.deepEqual(await a.request("/api/people"), []);
+  assert.deepEqual(await a.request("/api/people?q=Smoke"), []);
   await browser()("/api/contacts", { ...contactRequest(emails[1]), status: 401 });
   await a.request("/api/contacts", { ...contactRequest("invalid address"), status: 400 });
   await a.request("/api/contacts", { ...contactRequest(emails[0]), status: 404 });
@@ -75,6 +78,11 @@ try {
   const saved = await a.request(`/api/people?q=${encodeURIComponent(emails[1].toUpperCase())}`);
   assert.deepEqual(saved.map(person => [person.id, person.contact]), [[b.id, true]]);
   assert.deepEqual(await a.request(`/api/people?q=${encodeURIComponent(emails[1].split("@")[0] + "@")}`), []);
+  assert.deepEqual((await a.request("/api/people")).map(person => person.id), [b.id]);
+  assert.deepEqual((await a.request("/api/people?q=Smoke")).map(person => person.id), [b.id]);
+  assert.deepEqual(await a.request("/api/people?q=Smoke%20User%203"), []);
+  assert.deepEqual(await b.request("/api/people"), []);
+  assert.deepEqual(await c.request("/api/people"), []);
   const other = await c.request(`/api/people?q=${encodeURIComponent(emails[1])}`);
   assert.deepEqual(other.map(person => [person.id, person.contact]), [[b.id, false]]);
   const create = (from, to) => from.request("/api/conversations", { method: "POST", data: { userId: to.id } });
@@ -149,7 +157,8 @@ try {
   const profile = await c.request("/api/profile", { method: "POST", data: { name: "Smoke Updated", avatarPng: png(false) } });
   assert.equal(profile.hasCustomAvatar, true);
   assert.ok(profile.avatarUrl.startsWith(`/api/avatars/${c.id}?v=`));
-  const foundProfile = (await a.request("/api/people?q=Smoke%20Updated"))[0];
+  assert.deepEqual(await a.request("/api/people?q=Smoke%20Updated"), []);
+  const foundProfile = (await a.request(`/api/people?q=${encodeURIComponent(emails[2])}`))[0];
   assert.equal(foundProfile.id, c.id);
   assert.equal(foundProfile.avatarUrl, profile.avatarUrl);
   assert.ok((await a.request(profile.avatarUrl)).byteLength > 0);
