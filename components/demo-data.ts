@@ -90,8 +90,8 @@ export function createDemoRequest(): RequestData {
       return { items: items.sort((a, b) => b.activity.localeCompare(a.activity)), next: null };
     }
     if (resource === "people" && method === "GET") {
-      return samplePeople.filter(person => search
-        ? person.name.toLowerCase().includes(search) || person.email === search : contacts.has(person.id))
+      return samplePeople.filter(person => search.includes("@")
+        ? person.email === search : contacts.has(person.id) && person.name.toLowerCase().includes(search))
         .map(person => ({ ...person, contact: contacts.has(person.id) }) satisfies DirectoryPerson);
     }
     if (resource === "contacts" && method === "POST") {
