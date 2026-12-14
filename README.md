@@ -1,86 +1,174 @@
 # Whisper
 
-A responsive messenger for direct and group chats. It supports read receipts, online status, emoji reactions, reply threads, keyboard stickers, unsend, and personal themes for each chat.
+A full-stack messaging application that allows users to chat with their friends 1:1 or in groups. Built with TypeScript, React, Next.js, PostgreSQL, NextAuth, and Pusher. [Live Link](https://whisper-orcin-sigma.vercel.app/)
 
-## Run on your Mac
+<img src="whisper_screenshots/whisper.png" alt="whisper-logo" width="300">
 
-Install **Node.js 22.9+** and **Docker Desktop** or use a PostgreSQL 17 server you already have. Open the unzipped `Whisper` folder in VS Code and run:
+### Functionality
 
-```zsh
+Whisper allows a user to -
+
+- Sign up and sign in using email and password, Google, or GitHub (when configured).
+- Edit their name and profile picture.
+- Search for users and add contacts by email.
+- Message other users in 1:1 and group chats.
+- Exchange text messages, emojis, and keyboard stickers.
+- Reply to individual messages and view reply threads.
+- React to messages using emojis.
+- Unsend their own messages.
+- View unread messages, read receipts, timestamps, and online status.
+- Customize the theme of each conversation independently.
+- Access conversations across desktop and mobile devices.
+- Stay signed in across visits using NextAuth sessions.
+
+### Demo
+
+[Try Whisper](https://whisper-orcin-sigma.vercel.app/) using the public demo account on the sign-in page, or create your own account.
+
+#### Sign In and Sign Up
+
+<img src="whisper_screenshots/01-Sign-in-and-sign-up.gif" alt="Whisper sign-in and registration demo" width="800">
+
+#### Mobile Sign In and Messaging
+
+<img src="whisper_screenshots/10-Mobile-sign-in-and-messaging.gif" alt="Whisper mobile demo" width="300">
+
+### Architecture
+
+```mermaid
+flowchart TD
+    A[Browser - React and TypeScript] --> B[Next.js application]
+    B --> C[Next.js API routes]
+    C --> D[NextAuth authentication]
+    C --> E[PostgreSQL via node-postgres]
+    D --> E
+    D -. Optional OAuth .-> F[Google / GitHub]
+    C -. Optional events .-> G[Pusher Channels]
+    G -. Realtime updates .-> A
+    A -. API polling fallback .-> C
+```
+
+Whisper uses Next.js for the frontend and backend, NextAuth for authentication, and PostgreSQL to store users, contacts, conversations, messages, reactions, stickers, and conversation preferences. Pusher is optional; without it, browser-tab synchronization and API polling keep conversations updated.
+
+### Technologies Used
+
+- TypeScript
+- React 19
+- Next.js 16
+- PostgreSQL 17
+- node-postgres (`pg`)
+- NextAuth.js
+- Pusher Channels (optional)
+- Docker Compose
+- Neon and Vercel (hosted deployment)
+
+### How to Run Locally
+
+**Prerequisites:** Node.js 22.9+ and Docker Desktop, or an existing PostgreSQL server.
+
+**Step 1 - Clone the repository:**
+
+```bash
+git clone https://github.com/sarthak-wadhawan/whisper.git
+cd whisper
+```
+
+**Step 2 - Create the environment file:**
+
+```bash
+cp .env.example .env
+openssl rand -base64 32
+```
+
+Copy the generated secret into `NEXTAUTH_SECRET` in `.env`.
+
+```dotenv
+# PostgreSQL
+DATABASE_URL=postgresql://whisper:whisper_dev@localhost:5432/whisper
+
+# NextAuth
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=
+
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# GitHub OAuth (optional)
+GITHUB_ID=
+GITHUB_SECRET=
+
+# Pusher Channels (optional)
+PUSHER_ENABLED=false
+PUSHER_APP_ID=
+PUSHER_KEY=
+PUSHER_SECRET=
+PUSHER_CLUSTER=us2
+```
+
+Email/password authentication and messaging work without OAuth or Pusher credentials. Never commit `.env`.
+
+**Step 3 - Start PostgreSQL and install dependencies:**
+
+```bash
 docker compose up -d --wait
 npm ci
+```
+
+If using an existing PostgreSQL server instead of Docker, create a development database and update `DATABASE_URL` accordingly.
+
+**Step 4 - Apply database migrations:**
+
+```bash
 npm run db:migrate
+```
+
+**Step 5 - Run the application:**
+
+```bash
 npm run dev
 ```
 
-Open **http://localhost:3000**. Create an account with email and password to get started. This uses a fresh PostgreSQL database. Existing accounts and messages from the old database are separate.
+Open [http://localhost:3000](http://localhost:3000).
 
-**Using PostgreSQL without Docker?** Create a database called `whisper` and set `DATABASE_URL` in `.env` to its connection string. Then run the last three commands above. With Homebrew and PostgreSQL installed, `brew services start postgresql@17` starts the server.
+#### Optional OAuth Setup
 
-To add someone, click **Add by email** in the empty inbox or under **People**, enter the email they use for Whisper, then click **Message** next to their saved contact. You can also search People by name or full email. Open **Profile** to edit your name, add a photo, or copy your account email. Whisper uses your Google profile photo when Google provides one at sign-in. Existing Google users can sign out and back in to load it. A photo you upload overrides the Google photo.
+Register OAuth applications with Google and/or GitHub and configure the corresponding credentials in `.env`.
 
-## Environment
+- Google callback: `http://localhost:3000/api/auth/callback/google`
+- GitHub callback: `http://localhost:3000/api/auth/callback/github`
 
-The private ZIP includes `.env` with working-format local database settings, a generated session secret, and your supplied Google, GitHub, and Pusher settings. The clean `.env.example` is what belongs in Git. A checkout from GitHub can get started by copying `.env.example` to `.env` and setting `NEXTAUTH_SECRET` to the output of `openssl rand -base64 32`.
+Restart the application after modifying `.env`. If Google OAuth is in testing mode, add your Google account as a test user.
 
-| Setting | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Local PostgreSQL or a Neon pooled PostgreSQL URL |
-| `NEXTAUTH_URL` | Exact app URL |
-| `NEXTAUTH_SECRET` | Unique session secret for this environment |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google login |
-| `GITHUB_ID`, `GITHUB_SECRET` | Optional GitHub login |
-| `PUSHER_ENABLED` | Defaults to `false` locally. Set to `true` for hosted realtime |
-| `PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`, `PUSHER_CLUSTER` | Pusher Channels settings |
+### Deployment
 
-For **Google**, add `http://localhost:3000/api/auth/callback/google` to the web client's authorized redirect URIs. If Google's OAuth consent screen is in testing mode, add your Google account as a test user. For **GitHub**, use a development OAuth app with `http://localhost:3000/api/auth/callback/github` as its callback. Restart the dev server after editing `.env`. Replace shared credentials before public deployment.
+1. Create a PostgreSQL database on [Neon](https://neon.com/).
+2. Apply the database migrations to the Neon database:
 
-Pusher is optional locally. Browser tabs on the same origin sync immediately and other open browsers refresh while visible. To use the configured Pusher app, set `PUSHER_ENABLED=true` and verify its region matches `PUSHER_CLUSTER`.
+   ```bash
+   DATABASE_URL='YOUR_NEON_DATABASE_URL' npm run db:migrate
+   ```
 
-## Test
+3. Import the repository into [Vercel](https://vercel.com/).
+4. Configure `DATABASE_URL` (Neon pooled connection string), `NEXTAUTH_URL` (production domain), and `NEXTAUTH_SECRET` (a newly generated secret) in the production environment.
+5. Keep `PUSHER_ENABLED=false` for polling-based messaging, or configure Pusher credentials and enable it for hosted realtime updates.
+6. If using OAuth, register the production callback URLs with Google and GitHub.
+7. Deploy and test messaging between two accounts.
 
-With the dev server running, open a second terminal in the same folder.
+### Testing
 
-```zsh
+With the local server running, open another terminal and execute:
+
+```bash
 npm test
 npm run lint
 npm run typecheck
 ```
 
-The smoke test creates and cleans up three temporary accounts and exercises auth, chat membership, messages, replies, reactions, unsend, stickers, themes, read receipts, and pagination. For a manual check, sign in as two different users in a normal and a private browser window. Open **People**, start a chat, and reply to a message from the other window.
+To check the production build:
 
-To test the production build, stop the dev server and run `npm run build` followed by `npm start`.
-
-### Keyboard stickers
-
-Open the sparkle control in the composer. Enter a single emoji using your system keyboard, or paste a small transparent PNG/WebP sticker if your browser supplies the artwork. Native Apple sticker availability depends on the device and browser. Emoji stickers work with the keyboard as standard Unicode input. Photo attachments and profile photo uploads are disabled.
-
-## Link it to your GitHub repo
-
-The included patch applies the refresh on top of the original GitHub history. Run these commands from the extracted **Whisper** folder. Choose a different clone directory if `whisper-github` already exists.
-
-```zsh
-WHISPER_EXPORT="$PWD"
-cd ..
-git clone https://github.com/sarthak-wadhawan/whisper.git whisper-github
-cd whisper-github
-git switch -c whisper-refresh
-git apply --index "$WHISPER_EXPORT/whisper-update.patch"
-cp "$WHISPER_EXPORT/.env" .env
-git check-ignore .env
-git commit -m "Refresh Whisper chat and migrate to PostgreSQL"
-git push -u origin whisper-refresh
+```bash
+npm run build
 ```
-
-Open a pull request from `whisper-refresh` into `main` on GitHub.
-
-## Redeploy
-
-1. Create a Neon database and apply the schema with `DATABASE_URL='YOUR_NEON_URL' npm run db:migrate` from a local checkout. Keep a separate development database.
-2. Import the GitHub repo into Vercel and set the production environment variables. Use the Neon URL and the production app URL. Generate a separate session secret.
-3. Set Google and GitHub callbacks to `https://YOUR_DOMAIN/api/auth/callback/google` and `https://YOUR_DOMAIN/api/auth/callback/github`. A separate GitHub OAuth app makes it possible to keep localhost sign-in working. For production push delivery, enable Pusher and set its cluster.
-4. Deploy and test login and a chat between two accounts on the intended domain.
-
-The stack is Next.js, NextAuth, PostgreSQL, and optional Pusher Channels. Local development and the free hosted plans can be used for a personal demo within provider quotas.
 
 Auth-page photograph by [Luca Bravo](https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg).
