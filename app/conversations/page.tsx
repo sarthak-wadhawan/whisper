@@ -1,19 +1,13 @@
-'use client';
-import clsx from "clsx";
+import { redirect } from "next/navigation";
+import { currentViewer } from "@/lib/auth";
+import { realtimeConfig } from "@/lib/realtime";
+import { isId } from "@/lib/validation";
+import { ChatShell } from "@/components/chat-shell";
 
-import useConversation from "../hooks/useConversation";
-import EmptyState from "../components/EmptyState";
-
-const Home = () => {
-    const { isOpen } = useConversation();
-    return (
-        <div className={clsx(
-            "lg:pl-80 h-full lg:block",
-            isOpen ? 'block' : 'hidden'
-        )}>
-            <EmptyState />
-        </div>
-    );
+export default async function Messages({ searchParams }: { searchParams: Promise<{ chat?: string; view?: string }> }) {
+  const viewer = await currentViewer();
+  if (!viewer) redirect("/");
+  const { chat, view } = await searchParams;
+  return <ChatShell viewer={viewer} realtime={realtimeConfig()}
+    initialChat={isId(chat) ? chat : null} initialPeople={view === "people"} />;
 }
-
-export default Home;

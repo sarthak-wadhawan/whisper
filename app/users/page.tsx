@@ -1,12 +1,5 @@
-import EmptyState from "../components/EmptyState";
+import { redirect } from "next/navigation";
 
-const Users = () => {
-    return (
-        <div className="hidden lg:block lg:pl-80 h-full"
-        >
-            <EmptyState />
-        </div>
-    )
+export default function People() {
+  redirect("/conversations?view=people");
 }
-
-export default Users;
