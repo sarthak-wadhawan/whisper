@@ -27,11 +27,11 @@ Whisper allows a user to -
 
 #### Sign In and Sign Up
 
-<img src="whisper_screenshots/01-Sign-in-and-sign-up.gif" alt="Whisper sign-in and registration demo" width="800">
+<img src="whisper_screenshots/whisper-signup.gif" alt="Whisper sign-in and registration demo" width="800">
 
-#### Mobile Sign In and Messaging
+#### Messaging
 
-<img src="whisper_screenshots/10-Mobile-sign-in-and-messaging.gif" alt="Whisper mobile demo" width="300">
+<img src="whisper_screenshots/whisper-chat.gif" alt="Whisper messaging demo" width="800">
 
 ### Architecture
 
